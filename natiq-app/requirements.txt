@@ -1,0 +1,27 @@
+# Natiq - Arabic sign language (letters) -> text -> speech
+# Tested by the author on Windows, Python 3.12
+# Install:  pip install -r requirements.txt
+
+# Hand tracking + camera
+mediapipe==0.10.14        # code uses mp.solutions.hands (older API)
+opencv-python
+numpy
+
+# Model training / loading
+scikit-learn              # NOTE: sign_model.pkl must be loaded with the same version it was trained with
+pandas
+joblib
+matplotlib                # optional: confusion matrix
+
+# Arabic text on screen
+pillow
+arabic-reshaper
+python-bidi
+
+# Text to speech (online, needs internet)
+edge-tts
+pygame==2.6.1
+
+# Notebook
+jupyter
+ipykernel

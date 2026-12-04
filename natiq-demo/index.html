@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ناطق Natiq</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+/* Layout: camera stage on the right (RTL start), text + speech on the left, training strip below. Single committed dark-navy look. */
+:root{
+  --navy-900:#0A1328; --navy-800:#0E1A33; --navy-700:#16264A; --navy-600:#22365F;
+  --line:#2A3F6B; --ink:#EAF0FA; --ink-2:#A8B6D2; --ink-3:#7182A6;
+  --teal:#2EC4B6; --teal-soft:rgba(46,196,182,.14);
+  --orange:#FF8A3D; --orange-soft:rgba(255,138,61,.14);
+  --warn:#F5C04A; --bad:#FF6B6B;
+  --f-display:"Cairo","IBM Plex Sans Arabic",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans Arabic","Cairo",system-ui,sans-serif;
+  --r:14px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 85% -10%,#15284f 0%,transparent 60%),var(--navy-900);color:var(--ink);font:15px/1.6 var(--f-body);min-height:100vh}
+.wrap{max-width:1280px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px));padding-block:18px 40px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header img{width:48px;height:48px;border-radius:12px}
+.brand h1{margin:0;font:800 26px/1.1 var(--f-display);letter-spacing:.2px}
+.brand h1 span{color:var(--teal);font-weight:700;font-size:18px;margin-inline-start:6px;letter-spacing:1px}
+.brand p{margin:2px 0 0;color:var(--ink-2);font-size:13px}
+.modes{margin-inline-start:auto;display:flex;background:var(--navy-800);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px}
+.modes button{border:0;background:transparent;color:var(--ink-2);font:600 14px var(--f-display);padding:7px 16px;border-radius:999px;cursor:pointer}
+.modes button[aria-pressed="true"]{background:var(--teal);color:var(--navy-900)}
+.modes button[data-mode="sim"][aria-pressed="true"]{background:var(--orange)}
+.notice{margin:14px 0 18px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--navy-800);color:var(--ink-2);font-size:13.5px;display:flex;gap:10px;align-items:flex-start}
+.notice b{color:var(--ink)}
+.tag{display:inline-block;font:700 11px var(--f-display);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.tag.real{background:var(--teal-soft);color:var(--teal)}
+.tag.sim{background:var(--orange-soft);color:var(--orange)}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--navy-800);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.panel h2{margin:0 0 10px;font:700 16px var(--f-display);color:var(--ink);display:flex;align-items:center;gap:8px}
+.stage{position:relative;aspect-ratio:4/3;max-width:100%;background:#050B19;border-radius:12px;overflow:hidden}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.stage .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--ink-3);padding:20px}
+.stage .empty button{margin-top:10px}
+.hud{position:absolute;top:12px;inset-inline-start:12px;display:flex;gap:8px;align-items:center}
+.pill{background:rgba(10,19,40,.78);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12.5px;color:var(--ink-2)}
+.pill .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ink-3);margin-inline-end:6px;vertical-align:middle}
+.pill.on .dot{background:var(--teal);box-shadow:0 0 8px var(--teal)}
+.pred{position:absolute;bottom:14px;inset-inline-end:14px;display:flex;align-items:center;gap:12px;background:rgba(10,19,40,.82);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:16px;padding:8px 14px 8px 10px}
+.ring{width:64px;height:64px;position:relative}
+.ring svg{width:64px;height:64px;transform:rotate(-90deg)}
+.ring .ch{position:absolute;inset:0;display:grid;place-items:center;font:800 30px var(--f-display);color:var(--ink)}
+.pred .meta{font-size:12.5px;color:var(--ink-2);line-height:1.4;min-width:110px}
+.pred .meta b{color:var(--ink);font-family:var(--f-display)}
+.out{display:flex;flex-direction:column;gap:14px}
+.word{min-height:86px;border:1px dashed var(--line);border-radius:12px;padding:10px 14px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;font:800 44px/1.2 var(--f-display)}
+.word .caret{width:3px;height:44px;background:var(--orange);animation:blink 1s steps(1) infinite;margin-inline-start:4px}
+@keyframes blink{50%{opacity:0}}
+.word .ph{font:500 15px var(--f-body);color:var(--ink-3)}
+.label{font:700 12px var(--f-display);color:var(--ink-3);letter-spacing:.4px;margin-bottom:4px}
+.sentence{min-height:60px;background:var(--navy-700);border-radius:12px;padding:10px 14px;font:700 24px/1.5 var(--f-display);word-break:break-word}
+.sentence .w{border-bottom:2px solid transparent;transition:border-color .3s}
+.sentence .w.speaking{border-color:var(--teal);color:var(--teal)}
+.sentence .ph{font:500 15px var(--f-body);color:var(--ink-3)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button.btn{font:700 14px var(--f-display);border:1px solid var(--line);background:var(--navy-700);color:var(--ink);padding:9px 14px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button.btn:hover{border-color:var(--ink-3)}
+button.btn:focus-visible,.modes button:focus-visible,.chip:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+button.btn.primary{background:var(--teal);border-color:var(--teal);color:var(--navy-900)}
+button.btn.accent{background:var(--orange);border-color:var(--orange);color:var(--navy-900)}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+select,input[type=range]{accent-color:var(--teal)}
+select{background:var(--navy-700);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:500 13px var(--f-body);max-width:100%}
+.small{font-size:12.5px;color:var(--ink-3)}
+.wave{display:flex;gap:3px;align-items:center;height:22px}
+.wave i{width:3px;height:6px;background:var(--orange);border-radius:2px}
+.wave.on i{animation:wv .9s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.1s}.wave i:nth-child(3){animation-delay:.2s}.wave i:nth-child(4){animation-delay:.3s}.wave i:nth-child(5){animation-delay:.4s}
+@keyframes wv{50%{height:20px}}
+.train{margin-top:18px}
+.train .head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.train .head h2{margin:0}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.chip{position:relative;border:1px solid var(--line);background:var(--navy-700);border-radius:10px;padding:6px 4px 4px;text-align:center;cursor:pointer;color:var(--ink);font-family:var(--f-display)}
+.chip .g{font:800 24px/1.2 var(--f-display);display:block}
+.chip .n{font:600 11px var(--f-body);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.chip.has .n{color:var(--teal)}
+.chip.sel{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal-soft) inset}
+.chip.special .g{font-size:15px;line-height:1.9}
+.chip.special{background:var(--navy-600)}
+.chip.flash{animation:fl .5s}
+@keyframes fl{0%{background:var(--orange)}100%{}}
+.bar{height:6px;background:var(--navy-700);border-radius:4px;overflow:hidden;flex:1;min-width:80px}
+.bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .1s}
+.eval{margin-top:10px;font-size:13px;color:var(--ink-2)}
+.eval b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sim-only{display:none}
+body.sim .sim-only{display:revert}
+body.sim .real-only{display:none}
+details{margin-top:18px}
+summary{cursor:pointer;font:700 14px var(--f-display);color:var(--ink-2)}
+details ol{color:var(--ink-2);padding-inline-start:20px;margin:8px 0 0}
+kbd{font:600 12px ui-monospace,monospace;background:var(--navy-700);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="logo.svg" alt="" onerror="this.remove()">
+    <div class="brand">
+      <h1>ناطق<span>NATIQ</span></h1>
+      <p>من إشارة اليد لحرف، ومن الحرف لكلمة، ومن الكلمة لصوت</p>
+    </div>
+    <div class="modes" role="group" aria-label="الوضع">
+      <button data-mode="live" aria-pressed="true">الكاميرا</button>
+      <button data-mode="sim" aria-pressed="false">محاكاة</button>
+    </div>
+  </header>
+
+  <div class="notice" id="notice">
+    <span class="tag real">حقيقي</span>
+    <div class="real-only">تتبّع اليد (MediaPipe) والنطق حقيقيين وشغالين على جهازك. التعرّف على الحروف بـ <b>kNN على عيّنات انت بتسجّلها دلوقتي</b>، مفيش موديل متدرّب على داتاسيت ArSL لسه، فالدقة بتعتمد على عيّناتك ومفيش رقم دقة رسمي.</div>
+    <div class="sim-only"><b>وضع المحاكاة:</b> الحروف هنا جاية من دوسك على الأزرار أو الكيبورد، مش من الكاميرا. مفيد لشرح الفكرة لو مفيش عيّنات متسجّلة.</div>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>الكاميرا <span class="tag real real-only">مباشر</span><span class="tag sim sim-only">محاكاة</span></h2>
+      <div class="stage" id="stage">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="empty" id="camEmpty">
+          <div>
+            <div style="font:700 18px var(--f-display);color:var(--ink-2)">الكاميرا مقفولة</div>
+            <div class="small">هنحمّل موديل تتبّع اليد (حوالي 8 ميجا) أول مرة</div>
+            <button class="btn primary" id="startCam">شغّل الكاميرا</button>
+            <div class="small" id="camErr" style="color:var(--bad);margin-top:8px"></div>
+          </div>
+        </div>
+        <div class="hud">
+          <span class="pill" id="handPill"><span class="dot"></span><span id="handTxt">مفيش إيد</span></span>
+          <span class="pill" id="fpsPill">— fps</span>
+        </div>
+        <div class="pred">
+          <div class="ring">
+            <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="#22365F" stroke-width="5"/><circle id="ringArc" cx="32" cy="32" r="28" fill="none" stroke="#2EC4B6" stroke-width="5" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="175.9"/></svg>
+            <div class="ch" id="predCh">·</div>
+          </div>
+          <div class="meta"><div>التوقّع: <b id="predName">—</b></div><div>ثقة الجيران: <b id="predConf">—</b></div><div class="small" id="predHint">ثبّت الإشارة لحد ما الدايرة تكمل</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel out">
+      <h2>النص والصوت</h2>
+      <div>
+        <div class="label">الكلمة الحالية</div>
+        <div class="word" id="word"></div>
+      </div>
+      <div class="row">
+        <button class="btn accent" id="btnEnd">نهاية الكلمة ␣</button>
+        <button class="btn" id="btnDel">مسح حرف ⌫</button>
+        <button class="btn" id="btnClear">مسح الكل</button>
+      </div>
+      <div>
+        <div class="label">الجملة</div>
+        <div class="sentence" id="sentence"></div>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="btnSpeak">🔊 انطق الجملة</button>
+        <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div>
+        <label class="small"><input type="checkbox" id="autoSpeak" checked> انطق كل كلمة أول ما تخلص</label>
+      </div>
+      <div class="row">
+        <label class="small" for="voiceSel">الصوت:</label>
+        <select id="voiceSel"></select>
+        <label class="small" for="rate">السرعة</label>
+        <input type="range" id="rate" min="0.6" max="1.4" step="0.1" value="0.9">
+      </div>
+      <div class="small" id="voiceNote"></div>
+      <div class="sim-only">
+        <div class="label">محاكاة</div>
+        <div class="row"><button class="btn accent" id="btnAuto">▶ عرض تلقائي: «انا بحبك»</button></div>
+        <div class="small" style="margin-top:6px">أو دوس أي حرف تحت، أو اكتب بالكيبورد العربي. <kbd>Space</kbd> = نهاية الكلمة، <kbd>Backspace</kbd> = مسح.</div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel train">
+    <div class="head">
+      <h2><span class="real-only">تدريب الحروف</span><span class="sim-only">لوحة الحروف</span></h2>
+      <span class="small real-only">اختار حرف، اعمل إشارته قدّام الكاميرا، ودوس «سجّل». كفاية ٣٠ عيّنة لكل حرف وغيّر زاوية إيدك شوية وانت بتسجّل.</span>
+      <span class="small sim-only">دوس على حرف كأن الكاميرا شافته.</span>
+    </div>
+    <div class="row real-only" style="margin-bottom:12px">
+      <button class="btn primary" id="btnRec" disabled>● سجّل ٣٠ عيّنة لـ <span id="recLbl">ا</span></button>
+      <div class="bar"><i id="recBar"></i></div>
+      <button class="btn" id="btnUndo">امسح عيّنات الحرف ده</button>
+      <button class="btn" id="btnEval">قيس الدقة على عيّناتي</button>
+      <button class="btn" id="btnExport">تصدير JSON</button>
+      <label class="btn" for="importFile" style="cursor:pointer">استيراد JSON</label>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="eval real-only">الإجمالي: <b id="totalN">0</b> عيّنة في <b id="classN">0</b> فئة. <span id="evalOut"></span></div>
+  </section>
+
+  <details>
+    <summary>إزاي بيشتغل؟</summary>
+    <ol>
+      <li><b>الكاميرا → MediaPipe Hand Landmarker</b>: ٢١ نقطة لليد في كل فريم، جوّه المتصفح ومفيش حاجة بتطلع برّه الجهاز.</li>
+      <li><b>تطبيع</b>: النقط بتتنقل بحيث المعصم يبقى الأصل، وبتتقسم على طول كف اليد، وبتتعكس لو الإيد شمال، عشان مكان وحجم الإيد مايفرقوش.</li>
+      <li><b>kNN (k=5)</b> بيقارن الشكل بعيّناتك المتسجّلة. لو أقرب عيّنات بعيدة أوي، بيقول «مش متأكد» بدل ما يخمّن.</li>
+      <li><b>تثبيت</b>: لازم نفس الحرف يفضل ثابت ~٠٫٨ ثانية عشان يتكتب، وعشان تكرّر نفس الحرف غيّر الإشارة أو شيل إيدك.</li>
+      <li><b>نهاية الكلمة</b> (إشارة أو زرار) بتقفل الكلمة، تضيفها للجملة، وتنطقها بـ Web Speech API.</li>
+    </ol>
+  </details>
+</div>
+
+<script type="module">
+const MP_VER = "0.10.14";
+const MP_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
+const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+
+const LETTERS = ["ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي","ة","لا","ال"];
+const END = "END", DEL = "DEL";
+const CLASSES = [...LETTERS, END, DEL];
+const NAME = c => c===END ? "نهاية الكلمة" : c===DEL ? "مسح" : c;
+const GLYPH = c => c===END ? "␣ نهاية" : c===DEL ? "⌫ مسح" : c;
+
+const K = 5, HOLD_MS = 800, REC_N = 30, MIN_CONF = 0.6;
+const $ = id => document.getElementById(id);
+
+// ---------- state ----------
+let samples = {};            // class -> array of Float32 features (plain arrays)
+let selected = "ا";
+let word = [], sentence = [];
+let mode = "live";
+try { samples = JSON.parse(localStorage.getItem("natiq.samples") || "{}"); } catch { samples = {}; }
+const save = () => { try { localStorage.setItem("natiq.samples", JSON.stringify(samples)); } catch {} };
+
+// ---------- UI: chips ----------
+const chipsEl = $("chips");
+function renderChips(){
+  chipsEl.textContent = "";
+  for (const c of CLASSES){
+    const b = document.createElement("button");
+    b.className = "chip" + (c===END||c===DEL ? " special":"") + (c===selected ? " sel":"") + ((samples[c]?.length) ? " has":"");
+    b.dataset.c = c;
+    const g = document.createElement("span"); g.className="g"; g.textContent = GLYPH(c);
+    const n = document.createElement("span"); n.className="n"; n.textContent = (samples[c]?.length||0) + " عيّنة";
+    b.append(g,n);
+    b.onclick = () => {
+      if (mode==="sim"){ commit(c); flash(c); return; }
+      selected = c; $("recLbl").textContent = NAME(c); renderChips();
+    };
+    chipsEl.append(b);
+  }
+  const counts = Object.values(samples).map(a=>a.length).filter(Boolean);
+  $("totalN").textContent = counts.reduce((a,b)=>a+b,0);
+  $("classN").textContent = counts.length;
+}
+function flash(c){ const el = chipsEl.querySelector(`[data-c="${CSS.escape(c)}"]`); if(!el) return; el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+
+// ---------- text composition ----------
+function renderText(){
+  const w = $("word"); w.textContent = "";
+  if (!word.length){ const p=document.createElement("span"); p.className="ph"; p.textContent = "الحروف اللي تتعرّف هتظهر هنا…"; w.append(p); }
+  else { const t=document.createElement("span"); t.textContent = word.join(""); w.append(t); }
+  const caret=document.createElement("span"); caret.className="caret"; w.append(caret);
+  const s = $("sentence"); s.textContent = "";
+  if (!sentence.length){ const p=document.createElement("span"); p.className="ph"; p.textContent = "الكلمات اللي خلصت هتتجمّع هنا"; s.append(p); }
+  sentence.forEach((x,i)=>{ const sp=document.createElement("span"); sp.className="w"; sp.dataset.i=i; sp.textContent=x; s.append(sp, document.createTextNode(" ")); });
+}
+function commit(c){
+  if (c===END){ finishWord(); return; }
+  if (c===DEL){ if (word.length) word.pop(); else if (sentence.length) word = [...sentence.pop()]; renderText(); return; }
+  word.push(c); renderText(); blip();
+}
+function finishWord(){
+  if (!word.length) return;
+  const w = word.join(""); sentence.push(w); word = []; renderText();
+  if ($("autoSpeak").checked) speak(w, sentence.length-1);
+}
+
+// ---------- speech ----------
+let voices = [];
+function loadVoices(){
+  const all = speechSynthesis.getVoices();
+  voices = all.filter(v => /^ar/i.test(v.lang));
+  const sel = $("voiceSel"); const prev = sel.value; sel.textContent = "";
+  const list = voices.length ? voices : all;
+  list.forEach((v,i)=>{ const o=document.createElement("option"); o.value=v.name; o.textContent=`${v.name} (${v.lang})`; sel.append(o); });
+  if (prev) sel.value = prev;
+  const eg = voices.find(v=>/ar-EG/i.test(v.lang)); if (!prev && eg) sel.value = eg.name;
+  $("voiceNote").textContent = voices.length ? `فيه ${voices.length} صوت عربي على الجهاز ده.` :
+    (all.length ? "مفيش صوت عربي متسطّب على الجهاز ده، فالنطق ممكن يطلع غلط. على Windows: Settings ← Time & Language ← Speech ← Add voices ← Arabic. Chrome و Edge غالبًا فيهم صوت عربي أونلاين." : "");
+}
+if ("speechSynthesis" in window){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+else $("voiceNote").textContent = "المتصفح ده مايدعمش النطق. جرّب Chrome أو Edge.";
+function speak(text, idx){
+  if (!("speechSynthesis" in window) || !text) return;
+  const u = new SpeechSynthesisUtterance(text);
+  const v = speechSynthesis.getVoices().find(v=>v.name===$("voiceSel").value);
+  if (v){ u.voice = v; u.lang = v.lang; } else u.lang = "ar-EG";
+  u.rate = +$("rate").value;
+  const marks = idx==null ? [...document.querySelectorAll(".sentence .w")] : [document.querySelector(`.sentence .w[data-i="${idx}"]`)].filter(Boolean);
+  u.onstart = () => { $("wave").classList.add("on"); marks.forEach(m=>m.classList.add("speaking")); };
+  u.onend = u.onerror = () => { $("wave").classList.remove("on"); marks.forEach(m=>m.classList.remove("speaking")); };
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+let actx;
+function blip(){ try{ actx ||= new AudioContext(); const o=actx.createOscillator(), g=actx.createGain(); o.frequency.value=880; g.gain.setValueAtTime(.06,actx.currentTime); g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.12); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime+.13);}catch{} }
+
+$("btnEnd").onclick = () => commit(END);
+$("btnDel").onclick = () => commit(DEL);
+$("btnClear").onclick = () => { word=[]; sentence=[]; renderText(); speechSynthesis?.cancel(); };
+$("btnSpeak").onclick = () => speak(sentence.concat(word.length?[word.join("")]:[]).join(" "));
+
+// ---------- modes ----------
+document.querySelectorAll(".modes button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+function setMode(m){
+  mode = m; document.body.classList.toggle("sim", m==="sim");
+  document.querySelectorAll(".modes button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.mode===m)));
+  const t = $("notice").querySelector(".tag"); t.className = "tag " + (m==="sim"?"sim":"real"); t.textContent = m==="sim"?"محاكاة":"حقيقي";
+  renderChips();
+}
+document.addEventListener("keydown", e => {
+  if (mode!=="sim" || e.target.tagName==="INPUT" || e.target.tagName==="SELECT") return;
+  if (e.key===" "){ e.preventDefault(); commit(END); flash(END); }
+  else if (e.key==="Backspace"){ e.preventDefault(); commit(DEL); flash(DEL); }
+  else if (LETTERS.includes(e.key)){ commit(e.key); flash(e.key); }
+  else if (e.key==="أ"||e.key==="إ"||e.key==="آ"){ commit("ا"); flash("ا"); }
+  else if (e.key==="ى"){ commit("ي"); flash("ي"); }
+});
+let autoTimer;
+$("btnAuto").onclick = () => {
+  clearTimeout(autoTimer); word=[]; sentence=[]; renderText();
+  const seq = ["ا","ن","ا",END,"ب","ح","ب","ك",END];
+  let i=0;
+  const step = () => {
+    if (i>=seq.length) return;
+    const c = seq[i++]; simHold(c, () => { commit(c); flash(c); autoTimer = setTimeout(step, c===END?1100:350); });
+  };
+  step();
+};
+function simHold(c, done){
+  $("predCh").textContent = c===END?"␣":c; $("predName").textContent = NAME(c); $("predConf").textContent = "محاكاة";
+  const t0 = performance.now();
+  const tick = () => { const p = Math.min(1,(performance.now()-t0)/HOLD_MS); setRing(p, true); if (p<1) requestAnimationFrame(tick); else { setRing(0); done(); } };
+  tick();
+}
+
+// ---------- features + kNN ----------
+function features(lm, handed){
+  // lm: 21 {x,y,z}. Wrist origin, scale by wrist->middle MCP, mirror left hands.
+  const w = lm[0], m = lm[9];
+  const s = Math.hypot(m.x-w.x, m.y-w.y, m.z-w.z) || 1;
+  const flip = handed === "Left" ? -1 : 1;
+  const f = new Array(63);
+  for (let i=0;i<21;i++){ f[i*3]=flip*(lm[i].x-w.x)/s; f[i*3+1]=(lm[i].y-w.y)/s; f[i*3+2]=(lm[i].z-w.z)/s; }
+  return f;
+}
+const dist = (a,b) => { let d=0; for (let i=0;i<a.length;i++){ const t=a[i]-b[i]; d+=t*t; } return Math.sqrt(d); };
+let rejectAt = Infinity;
+function calibrate(){
+  // reject threshold = 2.5x the median nearest same-class distance among samples
+  const nn = [];
+  for (const [c,arr] of Object.entries(samples)){
+    for (let i=0;i<arr.length;i+=Math.max(1,Math.floor(arr.length/10))){
+      let best=Infinity; for (let j=0;j<arr.length;j++) if (j!==i) best=Math.min(best,dist(arr[i],arr[j]));
+      if (best<Infinity) nn.push(best);
+    }
+  }
+  nn.sort((a,b)=>a-b);
+  rejectAt = nn.length ? Math.max(0.25, nn[Math.floor(nn.length/2)]*2.5) : Infinity;
+}
+function knn(f, exclude){
+  const cand = [];
+  for (const [c,arr] of Object.entries(samples)) arr.forEach((s,i)=>{ if (exclude && exclude.c===c && exclude.i===i) return; cand.push([dist(f,s),c]); });
+  if (!cand.length) return null;
+  cand.sort((a,b)=>a[0]-b[0]);
+  const top = cand.slice(0,K), votes = {};
+  top.forEach(([d,c])=>votes[c]=(votes[c]||0)+1);
+  const [label,v] = Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];
+  const near = top.filter(t=>t[1]===label).reduce((a,t)=>a+t[0],0)/v;
+  return { label, conf: v/top.length, near, unknown: near > rejectAt };
+}
+calibrate();
+
+$("btnEval").onclick = () => {
+  // leave-one-out accuracy on the user's own samples (optimistic: same person, same session)
+  let ok=0, n=0; const per={};
+  for (const [c,arr] of Object.entries(samples)) arr.forEach((s,i)=>{ const r=knn(s,{c,i}); if(!r) return; n++; per[c]??=[0,0]; per[c][1]++; if (r.label===c){ok++; per[c][0]++;} });
+  const out = $("evalOut");
+  if (n<10){ out.textContent = "محتاج عيّنات أكتر (على الأقل فئتين) عشان نقيس."; return; }
+  const worst = Object.entries(per).map(([c,[a,b]])=>[c,a/b]).sort((a,b)=>a[1]-b[1]).slice(0,3);
+  out.textContent = "";
+  const b = document.createElement("b"); b.textContent = (100*ok/n).toFixed(1)+"%";
+  out.append("دقة Leave-one-out على ", String(n), " عيّنة من عيّناتك: ", b,
+    ". أضعف حروف: ", worst.map(([c,a])=>`${NAME(c)} ${(100*a).toFixed(0)}%`).join("، "),
+    ". الرقم ده متفائل لأنه نفس الشخص ونفس الجلسة، ومش دقة الموديل على ناس تانية.");
+};
+$("btnUndo").onclick = () => { delete samples[selected]; save(); calibrate(); renderChips(); };
+$("btnExport").onclick = () => {
+  const blob = new Blob([JSON.stringify({app:"natiq",v:1,samples})],{type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "natiq-samples.json"; a.click();
+};
+$("importFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (d.samples){ for (const [c,a] of Object.entries(d.samples)) if (CLASSES.includes(c)) samples[c] = (samples[c]||[]).concat(a); save(); calibrate(); renderChips(); } }
+  catch { $("evalOut").textContent = "الملف ده مش ملف عيّنات ناطق."; }
+};
+
+// ---------- camera + MediaPipe ----------
+const video = $("video"), canvas = $("overlay"), ctx = canvas.getContext("2d");
+let landmarker, running = false, lastFeat = null, recording = 0;
+$("startCam").onclick = startCam;
+async function startCam(){
+  $("startCam").disabled = true; $("camErr").textContent = "";
+  try {
+    $("startCam").textContent = "بنحمّل الموديل…";
+    const vision = await import(`${MP_URL}/vision_bundle.mjs`);
+    const fileset = await vision.FilesetResolver.forVisionTasks(`${MP_URL}/wasm`);
+    const opts = d => ({ baseOptions:{ modelAssetPath: MODEL_URL, delegate:d }, runningMode:"VIDEO", numHands:1,
+      minHandDetectionConfidence:.5, minHandPresenceConfidence:.5, minTrackingConfidence:.5 });
+    try { landmarker = await vision.HandLandmarker.createFromOptions(fileset, opts("GPU")); }
+    catch { landmarker = await vision.HandLandmarker.createFromOptions(fileset, opts("CPU")); }
+    $("startCam").textContent = "بنفتح الكاميرا…";
+    const stream = await navigator.mediaDevices.getUserMedia({ video:{ width:{ideal:960}, height:{ideal:720}, facingMode:"user" }, audio:false });
+    video.srcObject = stream; await video.play();
+    $("camEmpty").hidden = true; $("btnRec").disabled = false; running = true; loop();
+  } catch (err){
+    console.error(err);
+    $("startCam").disabled = false; $("startCam").textContent = "جرّب تاني";
+    $("camErr").textContent = err?.name==="NotAllowedError" ? "الكاميرا اترفضت. اسمح بيها من علامة القفل جنب العنوان." :
+      "مقدرناش نشغّل الكاميرا أو الموديل: " + (err?.message||err) + ". اتأكد إن فيه نت وإنك فاتح الصفحة من localhost أو https.";
+  }
+}
+
+const CONN = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function draw(lm){
+  const W = canvas.width = video.videoWidth, H = canvas.height = video.videoHeight;
+  ctx.clearRect(0,0,W,H);
+  if (!lm) return;
+  ctx.lineCap="round"; ctx.lineWidth = Math.max(2, W/240); ctx.strokeStyle = "rgba(46,196,182,.9)";
+  for (const [a,b] of CONN){ ctx.beginPath(); ctx.moveTo(lm[a].x*W,lm[a].y*H); ctx.lineTo(lm[b].x*W,lm[b].y*H); ctx.stroke(); }
+  lm.forEach((p,i)=>{ ctx.beginPath(); ctx.fillStyle = [4,8,12,16,20].includes(i) ? "#FF8A3D" : "#EAF0FA"; ctx.arc(p.x*W,p.y*H, Math.max(3,W/180), 0, Math.PI*2); ctx.fill(); });
+}
+function setRing(p, sim){ const a=$("ringArc"); a.style.strokeDashoffset = String(175.9*(1-p)); a.style.stroke = sim ? "#FF8A3D" : "#2EC4B6"; }
+
+let lastT = -1, frames = 0, fpsT = performance.now();
+let cand = null, candT = 0, locked = null;
+function loop(){
+  if (!running) return;
+  if (video.readyState >= 2 && video.currentTime !== lastT){
+    lastT = video.currentTime;
+    const res = landmarker.detectForVideo(video, performance.now());
+    const lm = res.landmarks?.[0];
+    const handed = res.handednesses?.[0]?.[0]?.categoryName || res.handedness?.[0]?.[0]?.categoryName;
+    draw(lm);
+    $("handPill").classList.toggle("on", !!lm); $("handTxt").textContent = lm ? "إيد ظاهرة" : "مفيش إيد";
+    frames++; const now = performance.now(); if (now-fpsT>1000){ $("fpsPill").textContent = frames + " fps"; frames=0; fpsT=now; }
+    lastFeat = lm ? features(lm, handed) : null;
+    if (recording && lastFeat){
+      (samples[selected] ||= []).push(lastFeat.map(v=>+v.toFixed(4))); recording--;
+      $("recBar").style.width = (100*(REC_N-recording)/REC_N)+"%";
+      if (!recording){ save(); calibrate(); renderChips(); $("btnRec").disabled=false; setTimeout(()=>$("recBar").style.width="0",600); }
+    }
+    if (mode==="live" && !recording) recognize(now);
+  }
+  requestAnimationFrame(loop);
+}
+function recognize(now){
+  if (!lastFeat){ cand=null; locked=null; setRing(0); $("predCh").textContent="·"; $("predName").textContent="—"; $("predConf").textContent="—"; return; }
+  const r = knn(lastFeat);
+  if (!r){ $("predName").textContent="مفيش عيّنات"; $("predHint").textContent="سجّل عيّنات الأول من تحت"; return; }
+  const ok = !r.unknown && r.conf >= MIN_CONF;
+  $("predCh").textContent = ok ? (r.label===END?"␣":r.label===DEL?"⌫":r.label) : "؟";
+  $("predName").textContent = ok ? NAME(r.label) : "مش متأكد";
+  $("predConf").textContent = Math.round(r.conf*K) + "/" + K;
+  if (!ok){ cand=null; setRing(0); return; }
+  if (r.label === locked){ setRing(0); $("predHint").textContent="عشان تكرّره غيّر الإشارة أو شيل إيدك"; return; }
+  locked = null;
+  if (cand !== r.label){ cand = r.label; candT = now; }
+  const p = Math.min(1,(now-candT)/HOLD_MS); setRing(p); $("predHint").textContent="ثبّت الإشارة لحد ما الدايرة تكمل";
+  if (p>=1){ commit(r.label); flash(r.label); locked = r.label; cand = null; setRing(0); }
+}
+$("btnRec").onclick = () => { if (!running) return; recording = REC_N; $("btnRec").disabled = true; $("recBar").style.width="0"; };
+
+renderChips(); renderText();
+window.__natiq = { commit, setMode, get samples(){return samples}, get feat(){return lastFeat} };
+</script>
+</body>
+</html>

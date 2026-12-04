@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Models & data (big / generated - see README)
+*.pkl
+*.joblib
+*.onnx
+*.onnx.json
+*.csv
+dataset/
+data/
+ArSL*/
+
+# Media & archives
+*.wav
+*.mp3
+*.mp4
+*.zip
+
+# Competition docs & drafts
+*.docx
+*.pdf
+natiq-logo/
+natiq-form/
+
+# Secrets
+.env
+*.pem
+credentials*.json
