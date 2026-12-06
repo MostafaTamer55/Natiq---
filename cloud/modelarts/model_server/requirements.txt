@@ -1,6 +1,17 @@
-# لازم نفس النسخ اللي الموديلات اتدربت بيها (شوف models/versions.json بعد نوت بوك 03)
+# ModelArts inference server (Docker image, python:3.12-slim, linux x86_64).
+# numpy + scikit-learn + scipy + joblib MUST equal Natiq/requirements.txt (the versions the pkl files were trained with).
+# Check models/versions.json after notebook 03: its scikit-learn and numpy must match the lines below.
+
+# ---- core: same as the laptop ----
+numpy==1.26.4
 scikit-learn==1.5.2
-numpy<2.3
-joblib
-fastapi
-uvicorn
+scipy==1.17.1
+joblib==1.6.0
+threadpoolctl==3.8.0
+
+# ---- API ----
+fastapi==0.165.2
+starlette==1.10.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+uvicorn==0.55.0

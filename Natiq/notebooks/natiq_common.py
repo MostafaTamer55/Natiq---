@@ -132,11 +132,12 @@ def check_versions():
         return
     saved = json.loads(VERSIONS_JSON.read_text(encoding='utf-8'))
     now = lib_versions()
-    if saved.get('scikit-learn') != now['scikit-learn']:
-        print(f"!! scikit-learn مختلف: الموديل {saved.get('scikit-learn')} / دلوقتي {now['scikit-learn']} - "
-              'ممكن التحميل يفشل أو النتايج تتغير. نزّل نفس النسخة أو أعد التدريب.')
-    else:
-        print('versions OK:', now['scikit-learn'])
+    bad = [k for k in ('scikit-learn', 'numpy') if saved.get(k) != now[k]]
+    for k in bad:
+        print(f'!! {k} مختلف: الموديل {saved.get(k)} / دلوقتي {now[k]} - '
+              'ممكن التحميل يفشل أو النتايج تتغير. نزّل Natiq/requirements.txt أو أعد التدريب.')
+    if not bad:
+        print('versions OK: scikit-learn', now['scikit-learn'], '| numpy', now['numpy'])
 
 
 def ensure_dirs():

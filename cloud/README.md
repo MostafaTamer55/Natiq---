@@ -19,6 +19,6 @@ ModelArts built-in Scikit_Learn قديم (0.18.1)، فالخطة صورة Docker
 - [ ] `api/` – سيرفر FastAPI اللي هيشتغل على ECS
 - [x] `modelarts/model_server/` – Dockerfile + `app.py` (FastAPI على 8080 + `/health`) + `smoke_test.py`
 - [ ] سكريبت رفع الداتاسيت والموديلات على OBS
-- [x] الـ client يبعت الـ landmarks للـ API مع fallback محلي (`notebooks/04_...ipynb`، `NATIQ_PREDICT_URL`)
+- [x] الـ client يبعت الـ landmarks للـ API مع fallback محلي (`Natiq/notebooks/04_...ipynb`، `NATIQ_PREDICT_URL`)
 
 قاعدة: أي credentials في متغيرات بيئة أو `.env` (متتعملش commit).

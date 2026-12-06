@@ -29,7 +29,7 @@ ModelArts فيه engine جاهز اسمه Scikit_Learn، بس النسخة ال�
 ```python
 import sklearn, sys; print(sklearn.__version__, sys.version)
 ```
-اكتب الرقم ده، هتحطه في الـ Dockerfile بالظبط. (الريبو دلوقتي مثبّت scikit-learn==1.5.2؛ شوف `cloud/PRE_CLOUD_CHECKLIST.md`.)
+اكتب الرقم ده، هتحطه في الـ Dockerfile بالظبط. (الريبو دلوقتي مثبّت scikit-learn==1.5.2 و numpy==1.26.4؛ شوف `cloud/PRE_CLOUD_CHECKLIST.md`.)
 
 ---
 
@@ -157,7 +157,7 @@ Response:
 ```json
 {"label": "Alef", "confidence": 0.93}
 ```
-الـ 42 رقم هما بالظبط ناتج دالة `hand_feats()` في `notebooks/natiq_common.py` (كانت `feat()` في `live_cell.py` القديم) (x و y لكل نقطة من الـ 21، بعد طرح نقطة الرسغ والقسمة على أكبر قيمة). للإيدين: ناتج `two_hand_feats()` (84 رقم).
+الـ 42 رقم هما بالظبط ناتج دالة `hand_feats()` في `Natiq/notebooks/natiq_common.py` (كانت `feat()` في `live_cell.py` القديم) (x و y لكل نقطة من الـ 21، بعد طرح نقطة الرسغ والقسمة على أكبر قيمة). للإيدين: ناتج `two_hand_feats()` (84 رقم).
 
 ---
 
@@ -249,7 +249,7 @@ WantedBy=multi-user.target
 
 ## 6) اللابتوب: إزاي الـ client يبعت الـ landmarks
 
-> اتعمل خلاص في `notebooks/04_run_natiq_signs_to_text_to_speech.ipynb`: حط `NATIQ_PREDICT_URL` و `NATIQ_CLIENT_KEY` كمتغيرات بيئة. الشرح تحت للمرجع.
+> اتعمل خلاص في `Natiq/notebooks/04_run_natiq_signs_to_text_to_speech.ipynb`: حط `NATIQ_PREDICT_URL` و `NATIQ_CLIENT_KEY` كمتغيرات بيئة. الشرح تحت للمرجع.
 
 في `live_cell.py` غيّر سطر واحد بس. بدل:
 ```python
