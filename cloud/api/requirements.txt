@@ -1,0 +1,10 @@
+fastapi==0.165.2
+starlette==1.10.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+uvicorn==0.55.0
+requests==2.34.2
+urllib3==2.8.0
+certifi==2026.11.20
+idna==3.21
+charset-normalizer==3.5.3
