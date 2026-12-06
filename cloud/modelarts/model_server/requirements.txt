@@ -1,5 +1,6 @@
+# لازم نفس النسخ اللي الموديلات اتدربت بيها (شوف models/versions.json بعد نوت بوك 03)
+scikit-learn==1.5.2
+numpy<2.3
+joblib
 fastapi
 uvicorn
-numpy
-joblib
-scikit-learn==1.6.1

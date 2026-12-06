@@ -12,11 +12,13 @@ OBS: الداتاسيت + ملفات الـ pkl  |  التدريب offline عل�
 
 ModelArts built-in Scikit_Learn قديم (0.18.1)، فالخطة صورة Docker مخصوصة على SWR.
 
+**قبل ما تبدأ على الكلاود:** [`PRE_CLOUD_CHECKLIST.md`](PRE_CLOUD_CHECKLIST.md) (اللي يتجرب على جهازك الأول).
+
 ## المطلوب يتعمل هنا
 
 - [ ] `api/` – سيرفر FastAPI اللي هيشتغل على ECS
-- [ ] `modelarts/` – Dockerfile + `customize_service.py` للـ inference
+- [x] `modelarts/model_server/` – Dockerfile + `app.py` (FastAPI على 8080 + `/health`) + `smoke_test.py`
 - [ ] سكريبت رفع الداتاسيت والموديلات على OBS
-- [ ] تعديل `live_cell.py` يبعت الـ landmarks للـ API بدل الموديل المحلي (مع fallback محلي)
+- [x] الـ client يبعت الـ landmarks للـ API مع fallback محلي (`notebooks/04_...ipynb`، `NATIQ_PREDICT_URL`)
 
 قاعدة: أي credentials في متغيرات بيئة أو `.env` (متتعملش commit).
