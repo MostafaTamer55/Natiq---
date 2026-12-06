@@ -16,7 +16,7 @@ ModelArts built-in Scikit_Learn قديم (0.18.1)، فالخطة صورة Docker
 
 ## المطلوب يتعمل هنا
 
-- [ ] `api/` – سيرفر FastAPI اللي هيشتغل على ECS
+- [x] `api/` – سيرفر FastAPI اللي هيشتغل على ECS (متجرب محليًا قدام ModelArts مزيف؛ جزء IAM لسه ما اتجربش على حساب حقيقي)
 - [x] `modelarts/model_server/` – Dockerfile + `app.py` (FastAPI على 8080 + `/health`) + `smoke_test.py`
 - [ ] سكريبت رفع الداتاسيت والموديلات على OBS
 - [x] الـ client يبعت الـ landmarks للـ API مع fallback محلي (`Natiq/notebooks/04_...ipynb`، `NATIQ_PREDICT_URL`)
