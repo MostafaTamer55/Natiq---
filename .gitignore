@@ -12,8 +12,13 @@ venv/
 *.onnx.json
 *.csv
 dataset/
-data/
+data/**/*.jpg
+data/**/*.jpeg
+data/**/*.png
 ArSL*/
+
+# Docker build context copy of models
+cloud/modelarts/model_server/models/
 
 # Media & archives
 *.wav

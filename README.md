@@ -1,41 +1,66 @@
 # ناطق – Natiq
 
 تحويل حروف لغة الإشارة العربية (ArSL، الهجاء بالأصابع) لنص ثم لصوت.
-MediaPipe Hands → landmarks → MLP للحروف (31 حرف) + RandomForest لإشارات التحكم بالإيدين (مسح / Done / مسافة) → جملة → Piper TTS.
+MediaPipe Hands → landmarks → MLP (128, 64) للحروف (31 حرف) + RandomForest لإشارات التحكم بالإيدين (مسح / Done / مسافة) → جملة → Piper TTS.
 
 مشروع فريق ناطق – جامعة المنصورة – Huawei ICT Innovation Competition.
 
 ## الفولدرات
 
-| الفولدر | فيه إيه |
-|---|---|
-| `natiq-app/` | النوت بوك النهائي `Natiq_final.ipynb` (تدريب + تقييم + تشغيل)، `live_cell.py` (التشغيل اللايف)، `record_control.py` (تسجيل إشارات التحكم)، `stability.py` |
-| `natiq-tts/` | Piper TTS (`piper_speak.py`) ومقارنة أصوات (`compare_tts.py`) |
-| `natiq-demo/` | ديمو ويب (كاميرا + MediaPipe في المتصفح) |
-| `natiq-architecture/` | رسمة المعمارية (v2 هي المعتمدة) و`cloud-setup-guide.md` |
-| `cloud/` | شغل Huawei Cloud (ECS FastAPI + ModelArts + OBS) – ابدأ من هنا |
-| `docs/` | ملاحظات قديمة عن هيكل المحاولة التانية (Try2) |
+```
+notebooks/                 الشغل كله هنا، بالترتيب (اسم كل نوت بوك = الملف اللي بيطلع منه)
+  natiq_common.py          الدوال المشتركة (features، المسارات، الحروف) - نفسها في التدريب والتشغيل
+  01_record_control_signs_to_control_signs_csv.ipynb    تسجيل إشارات التحكم  -> data/own/control_signs.csv
+  02_live_test_letters_to_my_letters_csv.ipynb          تست الحروف live + تسجيل حروفك + latency -> data/own/my_letters_test.csv
+  03_ml_train_to_sign_model_and_control_model_pkl.ipynb التدريب والتقييم + confusion matrix -> models/*.pkl
+  04_run_natiq_signs_to_text_to_speech.ipynb            التشغيل: إشارات -> نص -> صوت (Piper)
+data/                      الداتا (مش على GitHub) - own/ تسجيلاتك انت، kaggle/ المستخرج من Kaggle. الشرح في data/README.md
+models/                    sign_model.pkl، control_model.pkl، versions.json، صوت Piper (مش على GitHub)
+cloud/                     Huawei Cloud: سيرفر ModelArts (Docker) + PRE_CLOUD_CHECKLIST.md
+natiq-architecture/        رسمة المعمارية (v2 المعتمدة) و cloud-setup-guide.md
+natiq-tts/                 Piper TTS ومقارنة الأصوات
+natiq-demo/                ديمو ويب (كاميرا + MediaPipe في المتصفح)
+legacy/natiq-app/          الكود القديم (Natiq_final.ipynb، live_cell.py، record_control.py) للمرجع بس
+docs/                      ملاحظات قديمة (Try2)
+```
 
 ## التشغيل (Windows)
 
 ```powershell
-py -3.12 -m pip install -r natiq-app\requirements.txt
+py -3.12 -m pip install -r requirements.txt
 ```
-افتح `natiq-app/Natiq_final.ipynb` في VS Code/Jupyter وشغّل الخلايا بالترتيب.
+افتح فولدر `notebooks/` في VS Code/Jupyter:
 
-## الملفات اللي مش في الريبو (لازم تجيبها بنفسك)
+1. **أول مرة:** حط صور Kaggle في `dataset/ArSL-No-BackGround-V2/` (أو حدد مكانها بـ `NATIQ_DATASET_DIR`)، وصوت Piper في `models/`.
+2. `01` سجّل إشارات التحكم (delete / Done / space / none).
+3. `03` درّب الموديلين وقيّمهم.
+4. `02` جرّب الحروف live وسجّل حروف للاختبار، وبعدين ارجع لـ `03` تشوف الدقة الحقيقية و الـ confusion matrix.
+5. `04` شغّل ناطق.
 
-الملفات دي كبيرة أو بتتولد، فهي في `.gitignore`:
+لو عندك الملفات القديمة: انقل `sign_model.pkl` و `control_model.pkl` لـ `models/`، و `letters.csv` لـ `data/kaggle/`، و `my_test_landmarks.csv` لـ `data/own/my_letters_test.csv`.
 
-- **الداتاسيت**: Kaggle `ArSL-No-BackGround-V2` (31 حرف). النوت بوك بيستخرج منها `letters.csv`.
-- **`sign_model.pkl`** (MLP للحروف) و **`control_model.pkl`** (RandomForest للتحكم): بيتولدوا من `Natiq_final.ipynb`؛ وبيانات التحكم بتتسجل بـ `record_control.py`.
-- **صوت Piper**: `ar_JO-SA_miro_V2-high.onnx` و`.onnx.json` من [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) – حطهم جنب النوت بوك (شوف `natiq-tts/piper_speak.py`).
+## طريقة التحكم
 
-لو حد في الفريق عنده الـ pkl جاهزين، ممكن يتشاركوا على OBS (المخطط في `cloud-setup-guide.md`).
+| الحركة | النتيجة |
+|---|---|
+| إيد واحدة ثابتة على حرف | يتكتب الحرف |
+| شيل الإيد 1.5 ثانية | مسافة |
+| هز الإيد | مسح آخر حرف |
+| `space` / `delete` بالإيدين | مسافة / مسح |
+| `Done` بالإيدين ثانية كاملة (ثقة ≥ 0.8) | الجملة تتنطق. مفيش إنهاء تلقائي |
+
+## الملفات اللي مش في الريبو
+
+كبيرة أو بتتولد، فهي في `.gitignore`: الداتاسيت، كل الـ csv، الـ pkl، وصوت Piper (`ar_JO-SA_miro_V2-high.onnx` و `.onnx.json`، شوف `natiq-tts/piper_speak.py`). ممكن تتشارك على OBS (`cloud-setup-guide.md`).
+
+## قبل الكلاود
+
+اقرا [`cloud/PRE_CLOUD_CHECKLIST.md`](cloud/PRE_CLOUD_CHECKLIST.md): نسخة scikit-learn واحدة في كل حتة (1.5.2)، السيرفر و Docker يتجربوا محليًا بـ `smoke_test.py`، ونفس الدقة محليًا وعلى السيرفر.
 
 ## النتايج المقاسة
 
-- دقة 93.02% على 960 عينة متسجلة (شخص واحد، إضاءة كويسة)؛ ~94% على split عشوائي من Kaggle.
+- على حروف متسجلة مادخلتش التدريب، شخص واحد: **86.2%** (930 عينة) ثم **93.02%** (960 عينة، إضاءة كويسة).
+- ~94% على split عشوائي من Kaggle (مش رقم العالم الحقيقي).
 - زمن المعالجة لكل فريم 14–33 ms على CPU لابتوب (بيختلف حسب الجهاز، من غير الكاميرا والشبكة).
 
 ## أسرار وكلمات سر
