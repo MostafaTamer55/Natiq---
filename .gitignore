@@ -36,3 +36,6 @@ natiq-form/
 .env
 *.pem
 credentials*.json
+
+# Logs written by the VoiceTut process
+*.log
