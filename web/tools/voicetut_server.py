@@ -3,10 +3,11 @@ voicetut_server.py - سيرفر صغير على اللابتوب بيخلّي م
 
 التشغيل (بنفس الـ venv اللي فيه VoiceTut و torch CUDA، من فولدر الريبو):
     python web/tools/voicetut_server.py            # http://127.0.0.1:5005/tts
-    set NATIQ_SPEAKER=Mohammed & set NATIQ_TTS_STEPS=16 & python web/tools/voicetut_server.py
+    set NATIQ_SPEAKER=Ahmed & set NATIQ_TTS_STEPS=16 & python web/tools/voicetut_server.py
 وبعدين في صفحة التطبيق: إعدادات الصوت -> مصدر الصوت -> VoiceTut على اللابتوب.
 
-POST /tts  {"text": "..."}  ->  audio/wav
+POST /tts  {"text": "...", "speaker": "Ahmed"}  ->  audio/wav   (speaker اختياري، الافتراضي Ahmed)
+GET  /speakers  ->  أسماء الأصوات
 بيسمع على 127.0.0.1 بس (مش متاح لأي حد على الشبكة).
 """
 import hashlib, json, os, tempfile, threading, time
@@ -28,14 +29,14 @@ tts.synthesize('أهلاً', speaker=SPEAKER, output=os.path.join(TMP, 'warmup.w
 lock = threading.Lock()          # GPU واحد = طلب واحد في نفس الوقت
 
 
-def synth(text):
-    path = os.path.join(TMP, hashlib.md5(f'{SPEAKER}|{STEPS}|{text}'.encode()).hexdigest() + '.wav')
+def synth(text, speaker=SPEAKER):
+    path = os.path.join(TMP, hashlib.md5(f'{speaker}|{STEPS}|{text}'.encode()).hexdigest() + '.wav')
     if not os.path.exists(path):
         with lock:
             if not os.path.exists(path):
                 t = time.perf_counter()
-                tts.synthesize(text, speaker=SPEAKER, output=path, num_step=STEPS)
-                print(f'TTS {time.perf_counter() - t:.2f}s: {text}')
+                tts.synthesize(text, speaker=speaker, output=path, num_step=STEPS)
+                print(f'TTS {time.perf_counter() - t:.2f}s [{speaker}]: {text}')
     with open(path, 'rb') as f:
         return f.read()
 
@@ -43,21 +44,34 @@ def synth(text):
 class H(BaseHTTPRequestHandler):
     def _cors(self):
         self.send_header('Access-Control-Allow-Origin', '*')
-        self.send_header('Access-Control-Allow-Methods', 'POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', 'Content-Type')
 
     def do_OPTIONS(self):
         self.send_response(204); self._cors(); self.end_headers()
+
+    def do_GET(self):                    # GET /speakers -> أسماء الأصوات المتاحة
+        if self.path.rstrip('/') != '/speakers':
+            self.send_response(404); self._cors(); self.end_headers(); return
+        try:
+            names = list(tts.list_speakers())
+        except Exception:
+            names = [SPEAKER]
+        body = json.dumps({'default': SPEAKER, 'speakers': names}, ensure_ascii=False).encode()
+        self.send_response(200); self._cors(); self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.end_headers(); self.wfile.write(body)
 
     def do_POST(self):
         if self.path.rstrip('/') != '/tts':
             self.send_response(404); self._cors(); self.end_headers(); return
         try:
             n = int(self.headers.get('Content-Length', 0))
-            text = str(json.loads(self.rfile.read(n) or b'{}').get('text', '')).strip()[:300]
+            body = json.loads(self.rfile.read(n) or b'{}')
+            text = str(body.get('text', '')).strip()[:300]
+            speaker = str(body.get('speaker') or SPEAKER).strip()
             if not text:
                 raise ValueError('empty text')
-            wav = synth(text)
+            wav = synth(text, speaker)
             self.send_response(200); self._cors()
             self.send_header('Content-Type', 'audio/wav'); self.send_header('Content-Length', str(len(wav)))
             self.end_headers(); self.wfile.write(wav)

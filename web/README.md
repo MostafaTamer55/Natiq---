@@ -29,7 +29,7 @@ Natiq\.venv\Scripts\activate
 python web\tools\voicetut_server.py        # بيسمع على http://127.0.0.1:5005/tts
 ```
 وبعدين في `app.html`: **إعدادات الصوت ← مصدر الصوت ← VoiceTut على اللابتوب**. لو السيرفر وقع بيرجع لصوت المتصفح لوحده.
-المتغيرات: `NATIQ_SPEAKER` (افتراضي Ahmed)، `NATIQ_TTS_STEPS` (افتراضي 12)، `NATIQ_TTS_PORT` (افتراضي 5005).
+الصوت الافتراضي **Ahmed**، وتقدر تغيّره من القائمة "صوت VoiceTut" في الصفحة. المتغيرات: `NATIQ_SPEAKER` (افتراضي Ahmed)، `NATIQ_TTS_STEPS` (افتراضي 12)، `NATIQ_TTS_PORT` (افتراضي 5005).
 
 ## بعد إعادة تدريب الموديلات (نوت بوك 03)
 

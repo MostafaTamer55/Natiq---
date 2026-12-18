@@ -184,6 +184,9 @@ footer{margin-top:22px;color:var(--ink-3);font-size:13px;text-align:center}
             <label>عنوان سيرفر VoiceTut
               <input type="url" id="ttsUrl" value="http://127.0.0.1:5005/tts" dir="ltr">
             </label>
+            <label>صوت VoiceTut
+              <select id="ttsSpeaker" dir="ltr"><option value="Ahmed">Ahmed (أحمد)</option></select>
+            </label>
             <p class="note">شغّل <kbd>python web/tools/voicetut_server.py</kbd> على اللابتوب الأول (محتاج GPU). لو السيرفر مش شغال هيرجع لصوت المتصفح.</p>
           </div>
           <button class="btn ghost sm" id="testVoice">جرّب الصوت</button>

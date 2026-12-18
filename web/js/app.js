@@ -101,9 +101,9 @@
       const local = source() === 'local';
       $('localVoiceBox').hidden = !local; $('browserVoiceBox').hidden = local;
       LS.set('tts', source());
-      if (local) chip('stVoice', 'busy', 'VoiceTut (محلي)'); else loadVoices();
+      if (local) { chip('stVoice', 'busy', 'VoiceTut (محلي)'); loadSpeakers(); } else loadVoices();
     }
-    $('ttsSource').onchange = applySource; $('ttsUrl').onchange = e => LS.set('ttsUrl', e.target.value.trim());
+    $('ttsSource').onchange = applySource; $('ttsUrl').onchange = e => { LS.set('ttsUrl', e.target.value.trim()); loadSpeakers(); };
     applySource();
 
     function sayBrowser(text) {
@@ -116,18 +116,20 @@
     }
 
     async function fetchLocal(text) {
-      if (cache.has(text)) return cache.get(text);
-      if (pending.has(text)) return pending.get(text);
+      const key = ($('ttsSpeaker').value || 'Ahmed') + '|' + text;
+      if (cache.has(key)) return cache.get(key);
+      if (pending.has(key)) return pending.get(key);
       const p = (async () => {
         const t0 = performance.now();
-        const r = await fetch($('ttsUrl').value.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+        const speaker = $('ttsSpeaker').value || 'Ahmed';
+        const r = await fetch($('ttsUrl').value.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, speaker }) });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const url = URL.createObjectURL(await r.blob());
-        cache.set(text, url);
-        chip('stVoice', 'ok', `VoiceTut ${((performance.now() - t0) / 1000).toFixed(1)} ث`);
+        cache.set(key, url);
+        chip('stVoice', 'ok', `VoiceTut ${speaker} ${((performance.now() - t0) / 1000).toFixed(1)} ث`);
         return url;
-      })().finally(() => pending.delete(text));
-      pending.set(text, p);
+      })().finally(() => pending.delete(key));
+      pending.set(key, p);
       return p;
     }
 
@@ -145,7 +147,21 @@
       }
       sayBrowser(text);
     }
-    function prefetch(text) { if (source() === 'local' && text && !cache.has(text) && !pending.has(text)) fetchLocal(text).catch(() => {}); }
+    function prefetch(text) { if (source() === 'local' && text) fetchLocal(text).catch(() => {}); }
+
+    // أسماء أصوات VoiceTut من السيرفر (GET /speakers)، والافتراضي Ahmed
+    async function loadSpeakers() {
+      const sel = $('ttsSpeaker'), want = LS.get('speaker', 'Ahmed');
+      try {
+        const r = await fetch($('ttsUrl').value.trim().replace(/\/tts\/?$/, '') + '/speakers');
+        const j = await r.json();
+        sel.textContent = '';
+        (j.speakers || []).forEach(n => { const o = document.createElement('option'); o.value = o.textContent = n; sel.append(o); });
+        const pick = (j.speakers || []).find(n => n.toLowerCase() === want.toLowerCase()) || (j.speakers || []).find(n => /ahmed/i.test(n)) || j.default;
+        if (pick) sel.value = pick;
+      } catch (e) { /* السيرفر مش شغال: يفضل Ahmed */ }
+    }
+    $('ttsSpeaker').onchange = e => LS.set('speaker', e.target.value);
     return { say, prefetch, unlock: () => { if (synth) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } } };
   })();
   $('testVoice').onclick = () => Voice.say('أهلاً، أنا ناطق');
