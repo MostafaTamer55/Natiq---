@@ -22,7 +22,8 @@ Natiq/                     التطبيق كله هنا (اللابتوب)
 cloud/                     Huawei Cloud: سيرفر ModelArts (Docker) + PRE_CLOUD_CHECKLIST.md
 natiq-architecture/        رسمة المعمارية (v2 المعتمدة) و cloud-setup-guide.md
 natiq-tts/                 Piper TTS ومقارنة الأصوات
-natiq-demo/                ديمو ويب (كاميرا + MediaPipe في المتصفح)
+web/                       الموقع: landing page + التطبيق الحي في المتصفح (شوف web/README.md)
+natiq-demo/                ديمو ويب قديم (محاكاة)
 legacy/natiq-app/          الكود القديم (Natiq_final.ipynb، live_cell.py، record_control.py) للمرجع بس
 docs/                      ملاحظات قديمة (Try2)
 ```
