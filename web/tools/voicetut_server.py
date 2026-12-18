@@ -1,0 +1,75 @@
+"""
+voicetut_server.py - سيرفر صغير على اللابتوب بيخلّي موقع ناطق يتكلم بصوت VoiceTut (المصري) بدل صوت المتصفح.
+
+التشغيل (بنفس الـ venv اللي فيه VoiceTut و torch CUDA، من فولدر الريبو):
+    python web/tools/voicetut_server.py            # http://127.0.0.1:5005/tts
+    set NATIQ_SPEAKER=Mohammed & set NATIQ_TTS_STEPS=16 & python web/tools/voicetut_server.py
+وبعدين في صفحة التطبيق: إعدادات الصوت -> مصدر الصوت -> VoiceTut على اللابتوب.
+
+POST /tts  {"text": "..."}  ->  audio/wav
+بيسمع على 127.0.0.1 بس (مش متاح لأي حد على الشبكة).
+"""
+import hashlib, json, os, tempfile, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PORT = int(os.getenv('NATIQ_TTS_PORT', '5005'))
+SPEAKER = os.getenv('NATIQ_SPEAKER', 'Ahmed')
+STEPS = int(os.getenv('NATIQ_TTS_STEPS', '12'))
+TMP = os.path.join(tempfile.gettempdir(), 'natiq_web_tts')
+os.makedirs(TMP, exist_ok=True)
+
+import torch  # noqa: E402
+from voicetut_tts import VoiceTutTTS  # noqa: E402
+
+print('GPU:', torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else '- CPU only (slow)')
+print('loading VoiceTut ...')
+tts = VoiceTutTTS.from_pretrained('mohammedaly22/VoiceTut-TTS')
+tts.synthesize('أهلاً', speaker=SPEAKER, output=os.path.join(TMP, 'warmup.wav'), num_step=STEPS)
+lock = threading.Lock()          # GPU واحد = طلب واحد في نفس الوقت
+
+
+def synth(text):
+    path = os.path.join(TMP, hashlib.md5(f'{SPEAKER}|{STEPS}|{text}'.encode()).hexdigest() + '.wav')
+    if not os.path.exists(path):
+        with lock:
+            if not os.path.exists(path):
+                t = time.perf_counter()
+                tts.synthesize(text, speaker=SPEAKER, output=path, num_step=STEPS)
+                print(f'TTS {time.perf_counter() - t:.2f}s: {text}')
+    with open(path, 'rb') as f:
+        return f.read()
+
+
+class H(BaseHTTPRequestHandler):
+    def _cors(self):
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Access-Control-Allow-Methods', 'POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+
+    def do_OPTIONS(self):
+        self.send_response(204); self._cors(); self.end_headers()
+
+    def do_POST(self):
+        if self.path.rstrip('/') != '/tts':
+            self.send_response(404); self._cors(); self.end_headers(); return
+        try:
+            n = int(self.headers.get('Content-Length', 0))
+            text = str(json.loads(self.rfile.read(n) or b'{}').get('text', '')).strip()[:300]
+            if not text:
+                raise ValueError('empty text')
+            wav = synth(text)
+            self.send_response(200); self._cors()
+            self.send_header('Content-Type', 'audio/wav'); self.send_header('Content-Length', str(len(wav)))
+            self.end_headers(); self.wfile.write(wav)
+        except Exception as e:
+            body = json.dumps({'error': str(e)}).encode()
+            self.send_response(500); self._cors(); self.send_header('Content-Type', 'application/json')
+            self.end_headers(); self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+
+if __name__ == '__main__':
+    print(f'VoiceTut ready: http://127.0.0.1:{PORT}/tts  (speaker {SPEAKER}, steps {STEPS})')
+    ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()
