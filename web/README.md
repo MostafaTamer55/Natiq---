@@ -21,15 +21,17 @@
 
 لو الكاميرا مفتوحة في Jupyter (نوت بوك 04) اقفلها الأول، الكاميرا ماتتفتحش في برنامجين.
 
-## صوت VoiceTut (اختياري، على اللابتوب بكارت الشاشة)
+## صوت VoiceTut (اختياري، على اللابتوب بكارت الشاشة، الصوت الافتراضي Ahmed)
 
+الأسهل: دبل كليك على `start-voicetut-windows.bat`. هيدوّر على Python بتاع `Natiq\.venv` (جنب فولدر web في الريبو، أو `M:\AI\innov\Hand Sign Project\natiq-repo\Natiq\.venv`، أو اللي في `NATIQ_VENV`)، ويحمّل VoiceTut (حوالي دقيقة)، ويفتح الموقع على **http://127.0.0.1:5005/app.html**.
+السيرفر ده بيعرض الموقع وبيطلع الصوت من نفس العنوان، فمفيش مشاكل CORS ومش مهم الفولدر متفكوك فين.
+
+يدوي:
 ```powershell
-cd natiq-repo
-Natiq\.venv\Scripts\activate
-python web\tools\voicetut_server.py        # بيسمع على http://127.0.0.1:5005/tts
+M:\AI\innov\Hand Sign Project\natiq-repo\Natiq\.venv\Scripts\python.exe web\tools\voicetut_server.py
 ```
-وبعدين في `app.html`: **إعدادات الصوت ← مصدر الصوت ← VoiceTut على اللابتوب**. لو السيرفر وقع بيرجع لصوت المتصفح لوحده.
-الصوت الافتراضي **Ahmed**، وتقدر تغيّره من القائمة "صوت VoiceTut" في الصفحة. المتغيرات: `NATIQ_SPEAKER` (افتراضي Ahmed)، `NATIQ_TTS_STEPS` (افتراضي 12)، `NATIQ_TTS_PORT` (افتراضي 5005).
+في الصفحة: **إعدادات الصوت ← VoiceTut على اللابتوب**، والصوت بيتختار من القائمة (Ahmed افتراضي). تحت الزرار هتلاقي سطر بيقول متوصل ولا لأ وليه.
+المتغيرات: `NATIQ_SPEAKER` (افتراضي Ahmed)، `NATIQ_TTS_STEPS` (افتراضي 12)، `NATIQ_TTS_PORT` (افتراضي 5005)، `NATIQ_OPEN=0` عشان مايفتحش المتصفح.
 
 ## بعد إعادة تدريب الموديلات (نوت بوك 03)
 

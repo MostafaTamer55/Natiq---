@@ -96,7 +96,8 @@
     $('rate').value = LS.get('rate', '0.9'); $('rate').oninput = e => LS.set('rate', e.target.value);
 
     $('ttsSource').value = LS.get('tts', 'browser');
-    $('ttsUrl').value = LS.get('ttsUrl', $('ttsUrl').value);
+    if (location.port === '5005') $('ttsUrl').value = location.origin + '/tts';   // الصفحة جاية من سيرفر VoiceTut نفسه
+    else $('ttsUrl').value = LS.get('ttsUrl', $('ttsUrl').value);
     function applySource() {
       const local = source() === 'local';
       $('localVoiceBox').hidden = !local; $('browserVoiceBox').hidden = local;
@@ -123,9 +124,10 @@
         const t0 = performance.now();
         const speaker = $('ttsSpeaker').value || 'Ahmed';
         const r = await fetch($('ttsUrl').value.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, speaker }) });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
+        if (!r.ok) { let m = 'HTTP ' + r.status; try { m += ': ' + (await r.json()).error; } catch (e) {} throw new Error(m); }
         const url = URL.createObjectURL(await r.blob());
         cache.set(key, url);
+        localNote('ok', `اشتغل: صوت ${speaker} من VoiceTut.`);
         chip('stVoice', 'ok', `VoiceTut ${speaker} ${((performance.now() - t0) / 1000).toFixed(1)} ث`);
         return url;
       })().finally(() => pending.delete(key));
@@ -143,6 +145,7 @@
         } catch (e) {
           console.warn('VoiceTut failed, using browser voice:', e);
           chip('stVoice', 'err', 'VoiceTut مش شغال - صوت المتصفح');
+          localNote('warn', /HTTP \d/.test(e.message) ? 'السيرفر رد بخطأ: ' + e.message + ' (شوف شباك السيرفر)' : serverDownMsg());
         }
       }
       sayBrowser(text);
@@ -159,8 +162,11 @@
         (j.speakers || []).forEach(n => { const o = document.createElement('option'); o.value = o.textContent = n; sel.append(o); });
         const pick = (j.speakers || []).find(n => n.toLowerCase() === want.toLowerCase()) || (j.speakers || []).find(n => /ahmed/i.test(n)) || j.default;
         if (pick) sel.value = pick;
-      } catch (e) { /* السيرفر مش شغال: يفضل Ahmed */ }
+        localNote('ok', `متوصل بسيرفر VoiceTut (${(j.speakers || []).length} صوت).`);
+      } catch (e) { localNote('warn', serverDownMsg()); }
     }
+    const serverDownMsg = () => `مش قادر أوصل لسيرفر VoiceTut على ${$('ttsUrl').value.trim()}. اتأكد إن شباك السيرفر مفتوح ومكتوب فيه "VoiceTut ready" (تحميل الموديل بياخد حوالي دقيقة)، وبعدين افتح الموقع من اللينك اللي السيرفر بيطبعه: http://127.0.0.1:5005/app.html`;
+    function localNote(kind, msg) { const n = $('localNote'); n.className = 'note' + (kind === 'warn' ? ' warn' : ''); n.textContent = msg; }
     $('ttsSpeaker').onchange = e => LS.set('speaker', e.target.value);
     return { say, prefetch, unlock: () => { if (synth) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } } };
   })();

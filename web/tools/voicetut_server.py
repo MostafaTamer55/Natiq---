@@ -6,16 +6,19 @@ voicetut_server.py - سيرفر صغير على اللابتوب بيخلّي م
     set NATIQ_SPEAKER=Ahmed & set NATIQ_TTS_STEPS=16 & python web/tools/voicetut_server.py
 وبعدين في صفحة التطبيق: إعدادات الصوت -> مصدر الصوت -> VoiceTut على اللابتوب.
 
+وكمان بيعرض الموقع نفسه: افتح http://127.0.0.1:5005/app.html (أسهل، ومفيش مشاكل CORS).
+
 POST /tts  {"text": "...", "speaker": "Ahmed"}  ->  audio/wav   (speaker اختياري، الافتراضي Ahmed)
 GET  /speakers  ->  أسماء الأصوات
 بيسمع على 127.0.0.1 بس (مش متاح لأي حد على الشبكة).
 """
-import hashlib, json, os, tempfile, threading, time
+import hashlib, json, mimetypes, os, tempfile, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.getenv('NATIQ_TTS_PORT', '5005'))
 SPEAKER = os.getenv('NATIQ_SPEAKER', 'Ahmed')
 STEPS = int(os.getenv('NATIQ_TTS_STEPS', '12'))
+WEB_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # فولدر الموقع (web/)
 TMP = os.path.join(tempfile.gettempdir(), 'natiq_web_tts')
 os.makedirs(TMP, exist_ok=True)
 
@@ -46,13 +49,27 @@ class H(BaseHTTPRequestHandler):
         self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.send_header('Access-Control-Allow-Private-Network', 'true')   # Chrome: صفحة file:// أو localhost تانية
 
     def do_OPTIONS(self):
         self.send_response(204); self._cors(); self.end_headers()
 
-    def do_GET(self):                    # GET /speakers -> أسماء الأصوات المتاحة
-        if self.path.rstrip('/') != '/speakers':
+    def _static(self):                   # بيعرض ملفات الموقع (index.html, app.html, js/...)
+        rel = self.path.split('?')[0].lstrip('/') or 'index.html'
+        f = os.path.realpath(os.path.join(WEB_DIR, rel))
+        if not f.startswith(os.path.realpath(WEB_DIR) + os.sep) or not os.path.isfile(f):
             self.send_response(404); self._cors(); self.end_headers(); return
+        with open(f, 'rb') as fh:
+            data = fh.read()
+        ct = mimetypes.guess_type(f)[0] or 'application/octet-stream'
+        if ct.startswith('text/') or ct.endswith('javascript'):
+            ct += '; charset=utf-8'
+        self.send_response(200); self.send_header('Content-Type', ct); self.send_header('Content-Length', str(len(data)))
+        self.end_headers(); self.wfile.write(data)
+
+    def do_GET(self):                    # GET /speakers -> أسماء الأصوات المتاحة، غير كده ملفات الموقع
+        if self.path.split('?')[0].rstrip('/') != '/speakers':
+            return self._static()
         try:
             names = list(tts.list_speakers())
         except Exception:
@@ -76,7 +93,8 @@ class H(BaseHTTPRequestHandler):
             self.send_header('Content-Type', 'audio/wav'); self.send_header('Content-Length', str(len(wav)))
             self.end_headers(); self.wfile.write(wav)
         except Exception as e:
-            body = json.dumps({'error': str(e)}).encode()
+            print('TTS ERROR:', repr(e))
+            body = json.dumps({'error': str(e)}, ensure_ascii=False).encode()
             self.send_response(500); self._cors(); self.send_header('Content-Type', 'application/json')
             self.end_headers(); self.wfile.write(body)
 
@@ -85,5 +103,9 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    print(f'VoiceTut ready: http://127.0.0.1:{PORT}/tts  (speaker {SPEAKER}, steps {STEPS})')
+    print(f'VoiceTut ready  (speaker {SPEAKER}, steps {STEPS})')
+    print(f'>>> افتح الموقع من هنا:  http://127.0.0.1:{PORT}/app.html')
+    print('>>> سيب الشباك ده مفتوح طول ما انت بتستخدم الصوت')
+    if os.getenv('NATIQ_OPEN', '1') == '1':
+        import webbrowser; webbrowser.open(f'http://127.0.0.1:{PORT}/app.html')
     ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()
